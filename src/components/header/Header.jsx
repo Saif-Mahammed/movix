@@ -1,127 +1,91 @@
-import React, { useState, useEffect } from "react";
-import { HiOutlineSearch } from "react-icons/hi";
-import { SlMenu } from "react-icons/sl";
-import { VscChromeClose } from "react-icons/vsc";
-import { useNavigate, useLocation } from "react-router-dom";
-
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import "./style.scss";
-
-import ContentWrapper from "../contentWrapper/ContentWrapper";
-import logo from "../../assets/movix-logo.svg";
-
-const Header = () => {
-    const [show, setShow] = useState("top");
-    const [lastScrollY, setLastScrollY] = useState(0);
-    const [mobileMenu, setMobileMenu] = useState(false);
-    const [query, setQuery] = useState("");
-    const [showSearch, setShowSearch] = useState("");
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, [location]);
-
-    const controlNavbar = () => {
-        if (window.scrollY > 200) {
-            if (window.scrollY > lastScrollY && !mobileMenu) {
-                setShow("hide");
-            } else {
-                setShow("show");
-            }
-        } else {
-            setShow("top");
-        }
-        setLastScrollY(window.scrollY);
-    };
-
-    useEffect(() => {
-        window.addEventListener("scroll", controlNavbar);
-        return () => {
-            window.removeEventListener("scroll", controlNavbar);
-        };
-    }, [lastScrollY]);
-
-    const searchQueryHandler = (event) => {
-        if (event.key === "Enter" && query.length > 0) {
-            navigate(`/search/${query}`);
-            setTimeout(() => {
-                setShowSearch(false);
-            }, 1000);
-        }
-    };
-
-    const openSearch = () => {
-        setMobileMenu(false);
-        setShowSearch(true);
-    };
-
-    const openMobileMenu = () => {
-        setMobileMenu(true);
-        setShowSearch(false);
-    };
-
-    const navigationHandler = (type) => {
-        if (type === "movie") {
-            navigate("/explore/movie");
-        } else {
-            navigate("/explore/tv");
-        }
-        setMobileMenu(false);
-    };
-
-    return (
-        <header className={`header ${mobileMenu ? "mobileView" : ""} ${show}`}>
-            <ContentWrapper>
-                <div className="logo" onClick={() => navigate("/")}>
-                    <img src={logo} alt="" />
-                </div>
-                <ul className="menuItems">
-                    <li
-                        className="menuItem"
-                        onClick={() => navigationHandler("movie")}
-                    >
-                        Movies
-                    </li>
-                    <li
-                        className="menuItem"
-                        onClick={() => navigationHandler("tv")}
-                    >
-                        TV Shows
-                    </li>
-                    <li className="menuItem">
-                        <HiOutlineSearch onClick={openSearch} />
-                    </li>
-                </ul>
-
-                <div className="mobileMenuItems">
-                    <HiOutlineSearch onClick={openSearch} />
-                    {mobileMenu ? (
-                        <VscChromeClose onClick={() => setMobileMenu(false)} />
-                    ) : (
-                        <SlMenu onClick={openMobileMenu} />
-                    )}
-                </div>
-            </ContentWrapper>
-            {showSearch && (
-                <div className="searchBar">
-                    <ContentWrapper>
-                        <div className="searchInput">
-                            <input
-                                type="text"
-                                placeholder="Search for a movie or tv show...."
-                                onChange={(e) => setQuery(e.target.value)}
-                                onKeyUp={searchQueryHandler}
-                            />
-                            <VscChromeClose
-                                onClick={() => setShowSearch(false)}
-                            />
-                        </div>
-                    </ContentWrapper>
-                </div>
-            )}
-        </header>
-    );
-};
-
-export default Header;
+export default function Header() {
+  const [open, setOpen] = useState(false),
+    [search, setSearch] = useState(false),
+    [query, setQuery] = useState("");
+  const navigate = useNavigate();
+  const submit = (event) => {
+    event.preventDefault();
+    if (query.trim()) {
+      navigate("/search/" + encodeURIComponent(query.trim()));
+      setSearch(false);
+      setOpen(false);
+    }
+  };
+  return (
+    <header className={"header cinema-header " + (open ? "mobileView" : "")}>
+      <div className="contentWrapper">
+        <Link className="cinema-logo" to="/" onClick={() => setOpen(false)}>
+          movix<span>◦</span>
+        </Link>
+        <nav
+          className={open ? "cinema-nav open" : "cinema-nav"}
+          aria-label="Main navigation"
+        >
+          <NavLink to="/explore/movie" onClick={() => setOpen(false)}>
+            Movies
+          </NavLink>
+          <NavLink to="/explore/tv" onClick={() => setOpen(false)}>
+            TV shows
+          </NavLink>
+          <a
+            href="https://www.saifm.pro"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            By Saif ↗
+          </a>
+        </nav>
+        <div className="cinema-tools">
+          <button
+            type="button"
+            aria-expanded={search}
+            aria-controls="header-search"
+            onClick={() => setSearch(!search)}
+          >
+            Search ⌕
+          </button>
+          <button
+            type="button"
+            className="cinema-menu"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? "Close" : "Menu"}
+          </button>
+        </div>
+      </div>
+      {search && (
+        <form
+          id="header-search"
+          className="cinema-search-panel"
+          onSubmit={submit}
+        >
+          <label htmlFor="nav-query">Find a movie or series</label>
+          <div>
+            <input
+              autoFocus
+              id="nav-query"
+              value={query}
+              maxLength={160}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search for a title…"
+            />
+            <button type="submit" disabled={!query.trim()}>
+              Search ↗
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearch(false)}
+              aria-label="Close search"
+            >
+              ×
+            </button>
+          </div>
+        </form>
+      )}
+    </header>
+  );
+}

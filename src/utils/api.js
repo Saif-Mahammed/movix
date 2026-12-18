@@ -1,21 +1,27 @@
 import axios from "axios";
-
-const BASE_URL = "https://api.themoviedb.org/3";
-const TMDB_TOKEN = import.meta.env.VITE_APP_TMDB_TOKEN;
-
-const headers = {
-    Authorization: "bearer " + TMDB_TOKEN,
-};
-
-export const fetchDataFromApi = async (url, params) => {
-    try {
-        const { data } = await axios.get(BASE_URL + url, {
-            headers,
-            params,
-        });
-        return data;
-    } catch (err) {
-        console.log(err);
-        return err;
-    }
+export const fetchDataFromApi = async (resource, params = {}) => {
+  try {
+    const query = new URLSearchParams({
+      resource,
+      ...Object.fromEntries(
+        Object.entries(params).filter(([, v]) => v !== undefined && v !== null),
+      ),
+    });
+    const { data } = await axios.get("/api/tmdb?" + query.toString(), {
+      timeout: 12000,
+    });
+    if (!data || typeof data !== "object" || data.error)
+      throw new Error("Movie data unavailable.");
+    return data;
+  } catch {
+    window.dispatchEvent(new Event("movix-data-error"));
+    return {
+      error: true,
+      results: [],
+      genres: [],
+      total_pages: 0,
+      total_results: 0,
+      images: { secure_base_url: "https://image.tmdb.org/t/p/" },
+    };
+  }
 };

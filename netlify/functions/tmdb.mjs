@@ -1,0 +1,2 @@
+import {requestTmdb} from '../../server/tmdb.js';
+export default async request=>{if(request.method!=='GET')return Response.json({error:'Method not allowed.'},{status:405});const {resource,...params}=Object.fromEntries(new URL(request.url).searchParams);if(!resource||resource.length>500)return Response.json({error:'Invalid request.'},{status:400});const result=await requestTmdb(resource,params);return Response.json(result.body,{status:result.status,headers:{'X-Content-Type-Options':'nosniff','Cache-Control':result.status===200?'public, max-age=60':'no-store'}});};

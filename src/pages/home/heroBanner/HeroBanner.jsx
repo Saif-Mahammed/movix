@@ -1,62 +1,100 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import "./style.scss";
-
 import useFetch from "../../../hooks/useFetch";
-
-import Img from "../../../components/lazyLoadImage/Img";
-import ContentWrapper from "../../../components/contentWrapper/ContentWrapper";
-
-const HeroBanner = () => {
-    const [background, setBackground] = useState("");
-    const [query, setQuery] = useState("");
-    const navigate = useNavigate();
-    const { url } = useSelector((state) => state.home);
-    const { data, loading } = useFetch("/movie/upcoming");
-
-    useEffect(() => {
-        const bg =
-            url.backdrop +
-            data?.results?.[Math.floor(Math.random() * 20)]?.backdrop_path;
-        setBackground(bg);
-    }, [data]);
-
-    const searchQueryHandler = (event) => {
-        if (event.key === "Enter" && query.length > 0) {
-            navigate(`/search/${query}`);
-        }
-    };
-
-    return (
-        <div className="heroBanner">
-            {!loading && (
-                <div className="backdrop-img">
-                    <Img src={background} />
-                </div>
-            )}
-
-            <div className="opacity-layer"></div>
-            <ContentWrapper>
-                <div className="heroBannerContent">
-                    <span className="title">Welcome.</span>
-                    <span className="subTitle">
-                        Millions of movies, TV shows and people to discover.
-                        Explore now.
-                    </span>
-                    <div className="searchInput">
-                        <input
-                            type="text"
-                            placeholder="Search for a movie or tv show...."
-                            onChange={(e) => setQuery(e.target.value)}
-                            onKeyUp={searchQueryHandler}
-                        />
-                        <button>Search</button>
-                    </div>
-                </div>
-            </ContentWrapper>
+import "./style.scss";
+export default function HeroBanner() {
+  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+  const { url } = useSelector((state) => state.home);
+  const { data, loading, error } = useFetch("/movie/upcoming");
+  const films = (data?.results || [])
+    .filter((item) => item.poster_path)
+    .slice(0, 3);
+  const submit = (event) => {
+    event.preventDefault();
+    if (query.trim()) navigate("/search/" + encodeURIComponent(query.trim()));
+  };
+  return (
+    <section className="cinema-hero contentWrapper">
+      <div className="cinema-hero-copy">
+        <p className="cinema-kicker">
+          <i />A good story is always worth finding.
+        </p>
+        <h1>
+          Your next
+          <br />
+          great watch.
+        </h1>
+        <p className="cinema-intro">
+          Big-screen moments. One-more-episode nights. Find a film or series
+          that stays with you.
+        </p>
+        <form className="cinema-hero-search" onSubmit={submit}>
+          <label className="sr-only" htmlFor="hero-query">
+            Search movies and TV shows
+          </label>
+          <input
+            id="hero-query"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            maxLength={160}
+            placeholder="What are you in the mood for?"
+          />
+          <button type="submit" disabled={!query.trim()}>
+            Find it ↗
+          </button>
+        </form>
+        <div className="cinema-quick-links">
+          <Link to="/explore/movie">Explore movies →</Link>
+          <Link to="/explore/tv">Discover TV shows →</Link>
         </div>
-    );
-};
-
-export default HeroBanner;
+      </div>
+      <div className="cinema-poster-stage">
+        <div className="cinema-poster-caption">
+          <span>Coming into focus.</span>
+          <span>Film / Television</span>
+        </div>
+        {films.length ? (
+          films.map((film, index) => (
+            <Link
+              key={film.id}
+              className={"cinema-poster poster-" + index}
+              to={"/movie/" + film.id}
+            >
+              <img
+                src={
+                  (url.poster || "https://image.tmdb.org/t/p/w500") +
+                  film.poster_path
+                }
+                alt={film.title || film.name}
+              />
+              <span>{film.title || film.name}</span>
+            </Link>
+          ))
+        ) : (
+          <div className="cinema-placeholder" aria-hidden="true">
+            <div />
+            <div />
+            <strong>
+              m<span>◦</span>
+            </strong>
+            <p>
+              There’s a story
+              <br />
+              for every mood.
+            </p>
+          </div>
+        )}
+        <p className="cinema-stage-note" role="status">
+          {loading
+            ? "Bringing the next stories into view…"
+            : error
+              ? "The movie library is temporarily unavailable. Please try again later."
+              : "A few upcoming stories to explore."}
+        </p>
+      </div>
+    </section>
+  );
+}
